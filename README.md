@@ -1,6 +1,6 @@
 # ReadVerse — Premium Online Book Store
 
-![ReadVerse](/frontend/src/assets/banner.png)
+![ReadVerse](https://github.com/MAHABUB122003/Book_Store_Project/blob/main/frontend/src/assets/book.png)
 
 A fully-featured full-stack **MERN** (MongoDB, Express, React, Node.js) online book store, rebuilt with a professional **Warm Amber + Deep Navy** design system. Includes a customer storefront, a real admin dashboard with live statistics and charts, and a seeded catalog of **76 books** across six categories.
 
@@ -48,7 +48,7 @@ A fully-featured full-stack **MERN** (MongoDB, Express, React, Node.js) online b
 ### 1. Clone & install dependencies
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/MAHABUB122003/Book_Store_Project.git
 cd Book_Store_Project
 ```
 
