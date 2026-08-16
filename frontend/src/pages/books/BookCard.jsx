@@ -1,56 +1,78 @@
-import React from 'react'
-import { FiShoppingCart } from 'react-icons/fi'
-import { getImgUrl } from '../../utils/getImgUrl'
+import React from "react";
+import { FiShoppingCart } from "react-icons/fi";
+import { getImgUrl } from "../../utils/getImgUrl";
+import { Link } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { addToCart } from "../../redux/features/cart/cartSlice";
 
-import { Link } from'react-router-dom'
+const BookCard = ({ book }) => {
+  const dispatch = useDispatch();
 
-import { useDispatch } from'react-redux'
-import { addToCart } from '../../redux/features/cart/cartSlice'
+  const handleAddToCart = (product) => {
+    dispatch(addToCart(product));
+  };
 
-const BookCard = ({book}) => {
-    console.log("book", book)
-    const dispatch =  useDispatch();
+  const discount =
+    book?.oldPrice && book?.newPrice
+      ? Math.round(((book.oldPrice - book.newPrice) / book.oldPrice) * 100)
+      : 0;
 
-    const handleAddToCart = (product) => {
-        dispatch(addToCart(product))
-    }
-    return (
-        <div className="transition-shadow duration-300 rounded-lg ">
-            <div
-                className="flex flex-col gap-4 sm:flex-row sm:items-center sm:h-72 sm:justify-center"
-            >
-                <div className="border rounded-md sm:h-72 sm:flex-shrink-0">
-                    <Link to={`/books/${book._id}`}>
-                        <img
-                            // src={`${getImgUrl(book?.coverImage)}`}
-                            src={book.coverImage}
-                            // src='https://ds.rokomari.store/rokomari110/ProductNew20190903/260X372/193a5c0f3_197647.jpg'
-                            alt=""
-                            className="w-full p-2 transition-all duration-200 bg-cover rounded-md cursor-pointer hover:scale-105"
-                        />
-                    </Link>
-                </div>
+  return (
+    <div className="group bg-white rounded-2xl shadow-soft hover:shadow-card transition-all duration-300 overflow-hidden flex flex-col h-full">
+      {/* Image */}
+      <div className="relative overflow-hidden bg-gray-50">
+        <Link to={`/books/${book._id}`} className="block">
+          <img
+            src={getImgUrl(book?.coverImage)}
+            alt={book?.title}
+            className="w-full aspect-[4/5] object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </Link>
 
-                <div>
-                    <Link to={`/books/${book._id}`}>
-                        <h3 className="mb-3 text-xl font-semibold hover:text-blue-600">
-                       {book?.title}
-                        </h3>
-                    </Link>
-                    <p className="mb-5 text-gray-600">{book?.description.length > 80 ? `${book.description.slice(0, 80)}...` : book?.description}</p>
-                    <p className="mb-5 font-medium">
-                        ${book?.newPrice} <span className="ml-2 font-normal line-through">$ {book?.oldPrice}</span>
-                    </p>
-                    <button 
-                    onClick={() => handleAddToCart(book)}
-                    className="flex items-center gap-1 px-6 space-x-1 btn-primary ">
-                        <FiShoppingCart className="" />
-                        <span>Add to Cart</span>
-                    </button>
-                </div>
-            </div>
+        {discount > 0 && (
+          <span className="absolute top-3 left-3 badge bg-accent text-white">
+            -{discount}%
+          </span>
+        )}
+        {book?.trending && (
+          <span className="absolute top-3 right-3 badge bg-secondary text-primary">
+            Trending
+          </span>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="p-4 flex flex-col flex-1">
+        <p className="text-xs font-semibold text-primary uppercase tracking-wide mb-1">
+          {book?.category}
+        </p>
+        <Link to={`/books/${book._id}`}>
+          <h3 className="font-semibold text-secondary leading-snug mb-2 hover:text-primary transition line-clamp-1">
+            {book?.title}
+          </h3>
+        </Link>
+        <p className="text-sm text-gray-500 mb-3 line-clamp-2 flex-1">
+          {book?.description}
+        </p>
+
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="text-lg font-bold text-secondary">${book?.newPrice}</p>
+            {book?.oldPrice && (
+              <p className="text-xs text-gray-400 line-through">${book?.oldPrice}</p>
+            )}
+          </div>
+          <button
+            onClick={() => handleAddToCart(book)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-secondary text-sm font-semibold hover:bg-secondary hover:text-white transition-all duration-200 cursor-pointer"
+          >
+            <FiShoppingCart className="size-4" />
+            Add
+          </button>
         </div>
-    )
-}
+      </div>
+    </div>
+  );
+};
 
-export default BookCard
+export default BookCard;

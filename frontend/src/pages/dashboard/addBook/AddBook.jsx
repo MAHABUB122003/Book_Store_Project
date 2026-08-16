@@ -1,137 +1,163 @@
-import React, { useState } from 'react'
-import InputField from './InputField'
-import SelectField from './SelectField'
-import { useForm } from 'react-hook-form';
-import { useAddBookMutation } from '../../../redux/features/books/booksApi';
-import Swal from 'sweetalert2';
+import React, { useState } from "react";
+import InputField from "./InputField";
+import SelectField from "./SelectField";
+import { useForm } from "react-hook-form";
+import { useAddBookMutation } from "../../../redux/features/books/booksApi";
+import Swal from "sweetalert2";
+import { FiUpload, FiBookOpen } from "react-icons/fi";
+
+const categories = ["business", "technology", "fiction", "horror", "adventure", "islamic"];
 
 const AddBook = () => {
-    const { register, handleSubmit, formState: { errors }, reset } = useForm();
-    const [imageFile, setimageFile] = useState(null);
-    const [addBook, {isLoading, isError}] = useAddBookMutation()
-    const [imageFileName, setimageFileName] = useState('')
+    const { register, handleSubmit, reset } = useForm();
+    const [imageFile, setImageFile] = useState(null);
+    const [imagePreview, setImagePreview] = useState("");
+    const [addBook, { isLoading }] = useAddBookMutation();
+
     const onSubmit = async (data) => {
- 
         const newBookData = {
             ...data,
-            coverImage: imageFileName
-        }
+            trending: !!data.trending,
+            oldPrice: Number(data.oldPrice),
+            newPrice: Number(data.newPrice),
+            coverImage: imagePreview,
+        };
         try {
             await addBook(newBookData).unwrap();
             Swal.fire({
-                title: "Book added",
-                text: "Your book is uploaded successfully!",
+                title: "Book Added!",
+                text: "Your book has been uploaded successfully.",
                 icon: "success",
-                showCancelButton: true,
-                confirmButtonColor: "#3085d6",
-                cancelButtonColor: "#d33",
-                confirmButtonText: "Yes, It's Okay!"
-              });
-              reset();
-              setimageFileName('')
-              setimageFile(null);
+                confirmButtonColor: "#F59E0B",
+                confirmButtonText: "OK",
+            });
+            reset();
+            setImageFile(null);
+            setImagePreview("");
         } catch (error) {
             console.error(error);
-            alert("Failed to add book. Please try again.")   
+            Swal.fire({
+                icon: "error",
+                title: "Failed",
+                text: "Failed to add book. Please try again.",
+            });
         }
-      
-    }
+    };
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
-        if(file) {
-            setimageFile(file);
-            setimageFileName(file.name);
+        if (file) {
+            setImageFile(file);
+            const reader = new FileReader();
+            reader.onload = () => setImagePreview(reader.result);
+            reader.readAsDataURL(file);
         }
-    }
-  return (
-    <div className="max-w-lg   mx-auto md:p-6 p-3 bg-white rounded-lg shadow-md">
-      <h2 className="text-2xl font-bold text-gray-800 mb-4">Add New Book</h2>
+    };
 
-      {/* Form starts here */}
-      <form onSubmit={handleSubmit(onSubmit)} className=''>
-        {/* Reusable Input Field for Title */}
-        <InputField
-          label="Title"
-          name="title"
-          placeholder="Enter book title"
-          register={register}
-        />
+    return (
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-soft p-6 sm:p-8">
+            <div className="flex items-center gap-3 mb-6">
+                <span className="grid place-items-center size-11 rounded-xl bg-primary/10 text-primary">
+                    <FiBookOpen className="size-6" />
+                </span>
+                <div>
+                    <h2 className="font-heading text-xl font-bold text-secondary">Add New Book</h2>
+                    <p className="text-sm text-gray-500">Fill in the details to list a new book</p>
+                </div>
+            </div>
 
-        {/* Reusable Textarea for Description */}
-        <InputField
-          label="Description"
-          name="description"
-          placeholder="Enter book description"
-          type="textarea"
-          register={register}
+            <form onSubmit={handleSubmit(onSubmit)}>
+                <InputField
+                    label="Title"
+                    name="title"
+                    placeholder="Enter book title"
+                    register={register}
+                />
 
-        />
+                <InputField
+                    label="Description"
+                    name="description"
+                    placeholder="Enter book description"
+                    type="textarea"
+                    register={register}
+                />
 
-        {/* Reusable Select Field for Category */}
-        <SelectField
-          label="Category"
-          name="category"
-          options={[
-            { value: '', label: 'Choose A Category' },
-            { value: 'business', label: 'Business' },
-            { value: 'technology', label: 'Technology' },
-            { value: 'fiction', label: 'Fiction' },
-            { value: 'horror', label: 'Horror' },
-            { value: 'adventure', label: 'Adventure' },
-            // Add more options as needed
-          ]}
-          register={register}
-        />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SelectField
+                        label="Category"
+                        name="category"
+                        options={[
+                            { value: '', label: 'Choose a category' },
+                            ...categories.map((cat) => ({ value: cat, label: cat.charAt(0).toUpperCase() + cat.slice(1) })),
+                        ]}
+                        register={register}
+                    />
 
-        {/* Trending Checkbox */}
-        <div className="mb-4">
-          <label className="inline-flex items-center">
-            <input
-              type="checkbox"
-              {...register('trending')}
-              className="rounded text-blue-600 focus:ring focus:ring-offset-2 focus:ring-blue-500"
-            />
-            <span className="ml-2 text-sm font-semibold text-gray-700">Trending</span>
-          </label>
+                    <div className="mb-4 flex items-end pb-1">
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                {...register('trending')}
+                                className="size-4 accent-[#F59E0B]"
+                            />
+                            <span className="text-sm font-semibold text-gray-700">Mark as Trending</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <InputField
+                        label="Old Price ($)"
+                        name="oldPrice"
+                        type="number"
+                        placeholder="29.99"
+                        register={register}
+                    />
+                    <InputField
+                        label="New Price ($)"
+                        name="newPrice"
+                        type="number"
+                        placeholder="19.99"
+                        register={register}
+                    />
+                </div>
+
+                {/* Cover image */}
+                <div className="mb-6">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Cover Image</label>
+                    <div className="flex items-center gap-4">
+                        <label className="flex flex-col items-center justify-center w-40 h-48 rounded-xl border-2 border-dashed border-gray-300 cursor-pointer hover:border-primary transition overflow-hidden bg-cream">
+                            {imagePreview ? (
+                                <img src={imagePreview} alt="Cover preview" className="h-full w-full object-cover" />
+                            ) : (
+                                <div className="text-center text-gray-400 px-3">
+                                    <FiUpload className="size-6 mx-auto mb-2" />
+                                    <p className="text-xs">Upload cover</p>
+                                </div>
+                            )}
+                            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                        </label>
+                        <div className="text-sm text-gray-500 space-y-1">
+                            {imageFile ? (
+                                <p className="font-medium text-secondary">{imageFile.name}</p>
+                            ) : (
+                                <p>Click to upload the book cover image.<br />JPG or PNG.</p>
+                            )}
+                            <p className="text-xs text-gray-400">The preview will be saved as the cover.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="btn-primary w-full !py-3.5 disabled:opacity-50"
+                >
+                    {isLoading ? "Adding Book..." : "Add Book"}
+                </button>
+            </form>
         </div>
+    );
+};
 
-        {/* Old Price */}
-        <InputField
-          label="Old Price"
-          name="oldPrice"
-          type="number"
-          placeholder="Old Price"
-          register={register}
-         
-        />
-
-        {/* New Price */}
-        <InputField
-          label="New Price"
-          name="newPrice"
-          type="number"
-          placeholder="New Price"
-          register={register}
-          
-        />
-
-        {/* Cover Image Upload */}
-        <div className="mb-4">
-          <label className="block text-sm font-semibold text-gray-700 mb-2">Cover Image</label>
-          <input type="file" accept="image/*" onChange={handleFileChange} className="mb-2 w-full" />
-          {imageFileName && <p className="text-sm text-gray-500">Selected: {imageFileName}</p>}
-        </div>
-
-        {/* Submit Button */}
-        <button type="submit" className="w-full py-2 bg-green-500 text-white font-bold rounded-md">
-         {
-            isLoading ? <span className="">Adding.. </span> : <span>Add Book</span>
-          }
-        </button>
-      </form>
-    </div>
-  )
-}
-
-export default AddBook
+export default AddBook;

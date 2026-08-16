@@ -1,108 +1,164 @@
-import React from 'react'
-import { useDeleteBookMutation, useFetchAllBooksQuery } from '../../../redux/features/books/booksApi';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from "react";
+import { useDeleteBookMutation, useFetchAllBooksQuery } from "../../../redux/features/books/booksApi";
+import { Link } from "react-router-dom";
+import { getImgUrl } from "../../../utils/getImgUrl";
+import { FiEdit2, FiTrash2, FiSearch } from "react-icons/fi";
+import Swal from "sweetalert2";
+import Loading from "../../../components/Loading";
 
 const ManageBooks = () => {
-    const navigate = useNavigate();
+    const [search, setSearch] = useState("");
+    const { data: books = [], isLoading, refetch } = useFetchAllBooksQuery();
+    const [deleteBook, { isLoading: deleting }] = useDeleteBookMutation();
 
-    const {data: books, refetch} = useFetchAllBooksQuery()
+    const filteredBooks = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        if (!term) return books;
+        return books.filter(
+            (book) =>
+                book.title.toLowerCase().includes(term) ||
+                book.category.toLowerCase().includes(term)
+        );
+    }, [books, search]);
 
-    const [deleteBook] = useDeleteBookMutation()
-
-    // Handle deleting a book
-    const handleDeleteBook = async (id) => {
-        try {
-            await deleteBook(id).unwrap();
-            alert('Book deleted successfully!');
-            refetch();
-
-        } catch (error) {
-            console.error('Failed to delete book:', error.message);
-            alert('Failed to delete book. Please try again.');
+    const handleDeleteBook = async (id, title) => {
+        const result = await Swal.fire({
+            title: "Delete this book?",
+            text: `"${title}" will be permanently removed.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#dc2626",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: "Yes, delete it!",
+        });
+        if (result.isConfirmed) {
+            try {
+                await deleteBook(id).unwrap();
+                Swal.fire({
+                    icon: "success",
+                    title: "Deleted!",
+                    text: "Book deleted successfully.",
+                    timer: 2000,
+                    showConfirmButton: false,
+                });
+                refetch();
+            } catch (error) {
+                console.error("Failed to delete book:", error);
+                Swal.fire({
+                    icon: "error",
+                    title: "Failed",
+                    text: "Failed to delete book. Please try again.",
+                });
+            }
         }
     };
 
-    // Handle navigating to Edit Book page
-    const handleEditClick = (id) => {
-        navigate(`dashboard/edit-book/${id}`);
-    };
-  return (
-    <section className="py-1 bg-blueGray-50">
-    <div className="w-full xl:w-8/12 mb-12 xl:mb-0 px-4 mx-auto mt-24">
-        <div className="relative flex flex-col min-w-0 break-words bg-white w-full mb-6 shadow-lg rounded ">
-            <div className="rounded-t mb-0 px-4 py-3 border-0">
-                <div className="flex flex-wrap items-center">
-                    <div className="relative w-full px-4 max-w-full flex-grow flex-1">
-                        <h3 className="font-semibold text-base text-blueGray-700">All Books</h3>
+    if (isLoading) return <Loading />;
+
+    return (
+        <div className="bg-white rounded-2xl shadow-soft overflow-hidden">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 border-b border-gray-100">
+                <div>
+                    <h2 className="font-heading text-xl font-bold text-secondary">All Books</h2>
+                    <p className="text-sm text-gray-500">{filteredBooks.length} books in inventory</p>
+                </div>
+                <div className="flex gap-3">
+                    <div className="relative">
+                        <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search books..."
+                            className="input-field !py-2.5 !pl-10 !w-56"
+                        />
                     </div>
-                    <div className="relative w-full px-4 max-w-full flex-grow flex-1 text-right">
-                        <button className="bg-indigo-500 text-white active:bg-indigo-600 text-xs font-bold uppercase px-3 py-1 rounded outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150" type="button">See all</button>
-                    </div>
+                    <Link to="/dashboard/add-new-book" className="btn-primary !py-2.5 !px-4 text-sm shrink-0">
+                        + Add Book
+                    </Link>
                 </div>
             </div>
 
-            <div className="block w-full overflow-x-auto">
-                <table className="items-center bg-transparent w-full border-collapse ">
+            {/* Table */}
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
                     <thead>
-                        <tr>
-                            <th className="px-6 bg-blueGray-50 text-blueGray-500 align-middle border border-solid border-blueGray-100 py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left">
-                                #
-                            </th>
-                            <th className="px-6 bg-blueGray-50 text-blueGray-500 align-middle border border-solid border-blueGray-100 py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left">
-                                Book Title
-                            </th>
-                            <th className="px-6 bg-blueGray-50 text-blueGray-500 align-middle border border-solid border-blueGray-100 py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left">
-                                Category
-                            </th>
-                            <th className="px-6 bg-blueGray-50 text-blueGray-500 align-middle border border-solid border-blueGray-100 py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left">
-                                Price
-                            </th>
-                            <th className="px-6 bg-blueGray-50 text-blueGray-500 align-middle border border-solid border-blueGray-100 py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left">
-                                Actions
-                            </th>
+                        <tr className="bg-cream text-left text-xs uppercase tracking-wide text-gray-500">
+                            <th className="px-6 py-3 font-semibold">#</th>
+                            <th className="px-6 py-3 font-semibold">Book</th>
+                            <th className="px-6 py-3 font-semibold">Category</th>
+                            <th className="px-6 py-3 font-semibold">Price</th>
+                            <th className="px-6 py-3 font-semibold">Trending</th>
+                            <th className="px-6 py-3 font-semibold text-right">Actions</th>
                         </tr>
                     </thead>
-
-                    <tbody>
-                        {
-                            books && books.map((book, index) => (
-                                <tr key={index}>
-                                <th className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-left text-blueGray-700 ">
-                                   {index + 1}
-                                </th>
-                                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 ">
-                                    {book.title}
+                    <tbody className="divide-y divide-gray-100">
+                        {filteredBooks.map((book, index) => (
+                            <tr key={book._id} className="hover:bg-cream/50 transition">
+                                <td className="px-6 py-4 text-gray-500 font-medium">{index + 1}</td>
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3">
+                                        <img
+                                            src={getImgUrl(book.coverImage)}
+                                            alt={book.title}
+                                            className="h-14 w-10 rounded-lg object-cover shrink-0 bg-gray-50"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-secondary truncate max-w-[200px]">{book.title}</p>
+                                            <p className="text-xs text-gray-400">{book._id.slice(-8)}</p>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td className="border-t-0 px-6 align-center border-l-0 border-r-0 text-xs whitespace-nowrap p-4">
-                                  {book.category}
+                                <td className="px-6 py-4">
+                                    <span className="badge bg-primary/10 text-primary-dark capitalize">{book.category}</span>
                                 </td>
-                                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4">
-
-                                    ${book.newPrice}
+                                <td className="px-6 py-4">
+                                    <span className="font-bold text-secondary">${book.newPrice}</span>
+                                    {book.oldPrice && (
+                                        <span className="text-xs text-gray-400 line-through ml-1">${book.oldPrice}</span>
+                                    )}
                                 </td>
-                                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 space-x-4">
-
-                                    <Link to={`/dashboard/edit-book/${book._id}`} className="font-medium text-indigo-600 hover:text-indigo-700 mr-2 hover:underline underline-offset-2">
-                                        Edit
-                                    </Link>
-                                    <button 
-                                    onClick={() => handleDeleteBook(book._id)}
-                                    className="font-medium bg-red-500 py-1 px-4 rounded-full text-white mr-2">Delete</button>
+                                <td className="px-6 py-4">
+                                    {book.trending ? (
+                                        <span className="badge bg-green-100 text-green-700">Yes</span>
+                                    ) : (
+                                        <span className="badge bg-gray-100 text-gray-500">No</span>
+                                    )}
                                 </td>
-                            </tr> 
-                            ))
-                        }
-         
-
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center justify-end gap-2">
+                                        <Link
+                                            to={`/dashboard/edit-book/${book._id}`}
+                                            className="grid place-items-center size-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
+                                            title="Edit"
+                                        >
+                                            <FiEdit2 className="size-4" />
+                                        </Link>
+                                        <button
+                                            onClick={() => handleDeleteBook(book._id, book.title)}
+                                            disabled={deleting}
+                                            className="grid place-items-center size-9 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition"
+                                            title="Delete"
+                                        >
+                                            <FiTrash2 className="size-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        {filteredBooks.length === 0 && (
+                            <tr>
+                                <td colSpan={6} className="px-6 py-16 text-center text-gray-400">
+                                    No books found. {search && "Try a different search."}
+                                </td>
+                            </tr>
+                        )}
                     </tbody>
-
                 </table>
             </div>
         </div>
-    </div>
+    );
+};
 
-</section>
-  )
-}
-
-export default ManageBooks
+export default ManageBooks;

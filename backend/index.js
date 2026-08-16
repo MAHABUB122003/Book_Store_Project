@@ -9,7 +9,17 @@ require('dotenv').config()
 // middleware
 app.use(express.json());
 app.use(cors({
-    origin: ['http://localhost:5173', 'https://book-app-frontend-tau.vercel.app'],
+    origin: (origin, callback) => {
+        if (!origin) {
+            return callback(null, true);
+        }
+        const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+        const isVercel = /^https:\/\/[\w-]+\.vercel\.app$/.test(origin);
+        if (isLocal || isVercel) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true
 }))
 

@@ -2,8 +2,8 @@ const mongoose = require('mongoose');
 const express = require('express');
 const Order = require('../orders/order.model');
 const Book = require('../books/book.model');
+const User = require('../users/user.model');
 const router = express.Router();
-
 
 // Function to calculate admin stats
 router.get("/", async (req, res) => {
@@ -13,45 +13,63 @@ router.get("/", async (req, res) => {
 
         // 2. Total sales (sum of all totalPrice from orders)
         const totalSales = await Order.aggregate([
-            {
-                $group: {
-                    _id: null,
-                    totalSales: { $sum: "$totalPrice" },
-                }
-            }
+            { $group: { _id: null, totalSales: { $sum: "$totalPrice" } } }
         ]);
 
-        // 4. Trending books statistics: 
+        // 3. Trending books statistics
         const trendingBooksCount = await Book.aggregate([
-            { $match: { trending: true } },  // Match only trending books
-            { $count: "trendingBooksCount" }  // Return the count of trending books
+            { $match: { trending: true } },
+            { $count: "trendingBooksCount" }
         ]);
-        
-        // If you want just the count as a number, you can extract it like this:
         const trendingBooks = trendingBooksCount.length > 0 ? trendingBooksCount[0].trendingBooksCount : 0;
 
-        // 5. Total number of books
+        // 4. Total number of books
         const totalBooks = await Book.countDocuments();
 
-        // 6. Monthly sales (group by month and sum total sales for each month)
+        // 5. Total customers
+        const totalCustomers = await User.countDocuments({ role: "user" });
+
+        // 6. Monthly sales (group by month)
         const monthlySales = await Order.aggregate([
             {
                 $group: {
-                    _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },  // Group by year and month
-                    totalSales: { $sum: "$totalPrice" },  // Sum totalPrice for each month
-                    totalOrders: { $sum: 1 }  // Count total orders for each month
+                    _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
+                    totalSales: { $sum: "$totalPrice" },
+                    totalOrders: { $sum: 1 }
                 }
             },
-            { $sort: { _id: 1 } }  
+            { $sort: { _id: 1 } }
         ]);
 
-        // Result summary
-        res.status(200).json({  totalOrders,
+        // 7. Order status breakdown
+        const orderStatusBreakdown = await Order.aggregate([
+            { $group: { _id: "$status", count: { $sum: 1 } } }
+        ]);
+
+        // 8. Recent orders
+        const recentOrders = await Order.find()
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .populate("productIds");
+
+        // 9. Recent customers
+        const recentCustomers = await User.find({ role: "user" })
+            .select("-password")
+            .sort({ createdAt: -1 })
+            .limit(5);
+
+        res.status(200).json({
+            totalOrders,
             totalSales: totalSales[0]?.totalSales || 0,
             trendingBooks,
             totalBooks,
-            monthlySales, });
-      
+            totalCustomers,
+            monthlySales,
+            orderStatusBreakdown,
+            recentOrders,
+            recentCustomers,
+        });
+
     } catch (error) {
         console.error("Error fetching admin stats:", error);
         res.status(500).json({ message: "Failed to fetch admin stats" });

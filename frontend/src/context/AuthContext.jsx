@@ -1,8 +1,10 @@
-import {  createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "../firebase/firebase.config";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from "firebase/auth";
+import axios from "axios";
+import getBaseUrl from "../utils/baseURL";
 
-const AuthContext =  createContext();
+const AuthContext = createContext();
 
 export const useAuth = () => {
     return useContext(AuthContext)
@@ -11,26 +13,43 @@ export const useAuth = () => {
 const googleProvider = new GoogleAuthProvider();
 
 // authProvider
-export const AuthProvide = ({children}) => {
+export const AuthProvide = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // register a user
-    const registerUser = async (email,password) => {
+    const syncUserToBackend = async (user) => {
+        try {
+            await axios.post(`${getBaseUrl()}/api/auth/register`, {
+                email: user.email,
+                name: user.displayName || user.email?.split("@")[0],
+                photo: user.photoURL || "",
+            }, {
+                headers: { 'Content-Type': 'application/json' },
+            });
+        } catch (error) {
+            console.error("Failed to sync user to backend", error);
+        }
+    };
 
-        return await createUserWithEmailAndPassword(auth, email, password);
+    // register a user
+    const registerUser = async (email, password) => {
+        const result = await createUserWithEmailAndPassword(auth, email, password);
+        await syncUserToBackend(result.user);
+        return result;
     }
 
     // login the user
     const loginUser = async (email, password) => {
-    
-        return await signInWithEmailAndPassword(auth, email, password)
+        const result = await signInWithEmailAndPassword(auth, email, password);
+        await syncUserToBackend(result.user);
+        return result;
     }
 
     // sing up with google
     const signInWithGoogle = async () => {
-     
-        return await signInWithPopup(auth, googleProvider)
+        const result = await signInWithPopup(auth, googleProvider);
+        await syncUserToBackend(result.user);
+        return result;
     }
 
     // logout the user
@@ -40,22 +59,16 @@ export const AuthProvide = ({children}) => {
 
     // manage user
     useEffect(() => {
-        const unsubscribe =  onAuthStateChanged(auth, (user) => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
             setCurrentUser(user);
             setLoading(false);
-
-            if(user) {
-               
-                const {email, displayName, photoURL} = user;
-                const userData = {
-                    email, username: displayName, photo: photoURL
-                } 
+            if (user) {
+                syncUserToBackend(user);
             }
-        })
+        });
 
         return () => unsubscribe();
     }, [])
-
 
     const value = {
         currentUser,

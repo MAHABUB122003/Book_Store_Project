@@ -1,66 +1,68 @@
-import React, { useEffect, useState } from 'react'
+import React from "react";
+import { Link } from "react-router-dom";
+import { FiArrowRight } from "react-icons/fi";
+
 // Import Swiper React components
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { Swiper, SwiperSlide } from "swiper/react";
 
 // import required modules
-import { Pagination, Navigation } from 'swiper/modules';
+import { Pagination, Navigation } from "swiper/modules";
 
 // Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
-import BookCard from '../books/BookCard';
-import { useFetchAllBooksQuery } from '../../redux/features/books/booksApi';
-
+import "swiper/css";
+import "swiper/css/pagination";
+import "swiper/css/navigation";
+import BookCard from "../books/BookCard";
+import { useFetchAllBooksQuery } from "../../redux/features/books/booksApi";
 
 const Recommened = () => {
-   
+  const { data: books = [] } = useFetchAllBooksQuery();
 
-    const {data: books = []} = useFetchAllBooksQuery();
   return (
-    <div className='py-16'>
-         <h2 className='text-3xl font-semibold mb-6'>Recommended for you </h2>
+    <section className="py-14 bg-white">
+      <div className="max-w-screen-2xl mx-auto container-px">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 className="section-title">Recommended for You</h2>
+            <p className="section-subtitle !mb-0">Curated picks based on what readers love</p>
+          </div>
+          <Link
+            to="/books"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark transition"
+          >
+            Discover More <FiArrowRight />
+          </Link>
+        </div>
 
+        <Swiper
+          slidesPerView={1}
+          spaceBetween={30}
+          navigation={true}
+          breakpoints={{
+            480: { slidesPerView: 1, spaceBetween: 20 },
+            640: { slidesPerView: 2, spaceBetween: 20 },
+            768: { slidesPerView: 2, spaceBetween: 30 },
+            1024: { slidesPerView: 3, spaceBetween: 40 },
+            1280: { slidesPerView: 4, spaceBetween: 40 },
+          }}
+          modules={[Pagination, Navigation]}
+          className="mySwiper !overflow-visible"
+        >
+          {books.length > 0 &&
+            books.slice(0, 8).map((book) => (
+              <SwiperSlide key={book._id}>
+                <BookCard book={book} />
+              </SwiperSlide>
+            ))}
+          {books.length === 0 && (
+            <div className="w-full text-center py-16 text-gray-500">
+              No recommendations available yet.
+            </div>
+          )}
+        </Swiper>
+      </div>
+    </section>
+  );
+};
 
-         <Swiper
-                slidesPerView={1}
-                spaceBetween={30}
-                navigation={true}
-                breakpoints={{
-                    640: {
-                        slidesPerView: 1,
-                        spaceBetween: 20,
-                    },
-                    768: {
-                        slidesPerView: 2,
-                        spaceBetween: 40,
-                    },
-                    1024: {
-                        slidesPerView: 2,
-                        spaceBetween: 50,
-                    },
-                    1180: {
-                        slidesPerView: 3,
-                        spaceBetween: 50,
-                    }
-                }}
-                modules={[Pagination, Navigation]}
-                className="mySwiper"
-            >
-
-                {
-                   books.length > 0 && books.slice(8, 18).map((book, index) => (
-                        <SwiperSlide key={index}>
-                            <BookCard  book={book} />
-                        </SwiperSlide>
-                    ))
-                }
-
-
-
-            </Swiper>
-    </div>
-  )
-}
-
-export default Recommened
+export default Recommened;

@@ -1,29 +1,31 @@
-import React, { useState } from 'react'
-import { useSelector } from 'react-redux';
-import { useForm } from "react-hook-form"
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-
-import Swal from'sweetalert2';
-import { useCreateOrderMutation } from '../../redux/features/orders/ordersApi';
+import React, { useState } from "react";
+import { useSelector } from "react-redux";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { getImgUrl } from "../../utils/getImgUrl";
+import Swal from "sweetalert2";
+import { useCreateOrderMutation } from "../../redux/features/orders/ordersApi";
+import { FiLock } from "react-icons/fi";
 
 const CheckoutPage = () => {
     const cartItems = useSelector(state => state.cart.cartItems);
-    const totalPrice = cartItems.reduce((acc, item) => acc + item.newPrice, 0).toFixed(2);
-    const {  currentUser} = useAuth()
+    const totalPrice = cartItems
+        .reduce((acc, item) => acc + item.newPrice * (item.quantity || 1), 0)
+        .toFixed(2);
+    const { currentUser } = useAuth();
     const {
         register,
         handleSubmit,
-        watch,
         formState: { errors },
-    } = useForm()
+    } = useForm();
 
-    const [createOrder, {isLoading, error}] = useCreateOrderMutation();
-    const navigate =  useNavigate()
+    const [createOrder, { isLoading }] = useCreateOrderMutation();
+    const navigate = useNavigate();
 
-    const [isChecked, setIsChecked] = useState(false)
+    const [isChecked, setIsChecked] = useState(false);
+
     const onSubmit = async (data) => {
-     
         const newOrder = {
             name: data.name,
             email: currentUser?.email,
@@ -31,167 +33,206 @@ const CheckoutPage = () => {
                 city: data.city,
                 country: data.country,
                 state: data.state,
-                zipcode: data.zipcode
-        
+                zipcode: data.zipcode,
             },
             phone: data.phone,
             productIds: cartItems.map(item => item?._id),
             totalPrice: totalPrice,
-        }
-        
+        };
+
         try {
             await createOrder(newOrder).unwrap();
             Swal.fire({
-                title: "Confirmed Order",
-                text: "Your order placed successfully!",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#3085d6",
-                cancelButtonColor: "#d33",
-                confirmButtonText: "Yes, It's Okay!"
-              });
-              navigate("/orders")
+                title: "Order Confirmed!",
+                text: "Your order has been placed successfully.",
+                icon: "success",
+                confirmButtonColor: "#F59E0B",
+                confirmButtonText: "View My Orders",
+            }).then(() => navigate("/orders"));
         } catch (error) {
-            console.error("Error place an order", error);
-            alert("Failed to place an order")
+            console.error("Error placing order", error);
+            Swal.fire({
+                title: "Failed to place order",
+                text: "Something went wrong. Please try again.",
+                icon: "error",
+                confirmButtonColor: "#F59E0B",
+            });
         }
+    };
+
+    if (cartItems.length === 0) {
+        return (
+            <div className="max-w-screen-2xl mx-auto container-px py-20 text-center">
+                <h2 className="font-heading text-3xl font-bold text-secondary mb-4">Nothing to Checkout</h2>
+                <p className="text-gray-500 mb-8">Your cart is empty.</p>
+                <Link to="/books" className="btn-primary">Browse Books</Link>
+            </div>
+        );
     }
 
-    if(isLoading) return <div>Loading....</div>
     return (
-        <section>
-            <div className="min-h-screen p-6 bg-gray-100 flex items-center justify-center">
-                <div className="container max-w-screen-lg mx-auto">
-                    <div>
-                        <div>
-                            <h2 className="font-semibold text-xl text-gray-600 mb-2">Cash On Delevary</h2>
-                            <p className="text-gray-500 mb-2">Total Price: ${totalPrice}</p>
-                            <p className="text-gray-500 mb-6">Items: {cartItems.length > 0 ? cartItems.length : 0}</p>
+        <div className="max-w-screen-2xl mx-auto container-px py-10">
+            <h1 className="section-title">Checkout</h1>
+            <p className="section-subtitle !mb-8">Cash on delivery — complete your order details</p>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Form */}
+                <div className="lg:col-span-2">
+                    <div className="bg-white rounded-2xl shadow-soft p-6 sm:p-8">
+                        <div className="flex items-center gap-2 mb-2">
+                            <h2 className="font-heading text-xl font-bold text-secondary">Shipping Details</h2>
+                        </div>
+                        <p className="text-sm text-gray-500 mb-6">Please fill out all the fields below.</p>
+
+                        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
+                            <div className="sm:col-span-2">
+                                <label htmlFor="name" className="block text-sm font-semibold text-secondary mb-1.5">Full Name</label>
+                                <input
+                                    {...register("name", { required: "Full name is required" })}
+                                    type="text" id="name"
+                                    className="input-field"
+                                    placeholder="John Doe"
+                                />
+                                {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <label htmlFor="email" className="block text-sm font-semibold text-secondary mb-1.5">Email Address</label>
+                                <input
+                                    type="email" id="email"
+                                    className="input-field bg-gray-50"
+                                    value={currentUser?.email || ""}
+                                    readOnly
+                                />
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <label htmlFor="phone" className="block text-sm font-semibold text-secondary mb-1.5">Phone Number</label>
+                                <input
+                                    {...register("phone", { required: "Phone number is required" })}
+                                    type="tel" id="phone"
+                                    className="input-field"
+                                    placeholder="+1 234 567 890"
+                                />
+                                {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone.message}</p>}
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <label htmlFor="city" className="block text-sm font-semibold text-secondary mb-1.5">City</label>
+                                <input
+                                    {...register("city", { required: "City is required" })}
+                                    type="text" id="city"
+                                    className="input-field"
+                                    placeholder="New York"
+                                />
+                                {errors.city && <p className="text-xs text-red-500 mt-1">{errors.city.message}</p>}
+                            </div>
+
+                            <div>
+                                <label htmlFor="state" className="block text-sm font-semibold text-secondary mb-1.5">State / Province</label>
+                                <input
+                                    {...register("state", { required: "State is required" })}
+                                    type="text" id="state"
+                                    className="input-field"
+                                    placeholder="NY"
+                                />
+                                {errors.state && <p className="text-xs text-red-500 mt-1">{errors.state.message}</p>}
+                            </div>
+
+                            <div>
+                                <label htmlFor="zipcode" className="block text-sm font-semibold text-secondary mb-1.5">Zipcode</label>
+                                <input
+                                    {...register("zipcode", { required: "Zipcode is required" })}
+                                    type="text" id="zipcode"
+                                    className="input-field"
+                                    placeholder="10001"
+                                />
+                                {errors.zipcode && <p className="text-xs text-red-500 mt-1">{errors.zipcode.message}</p>}
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <label htmlFor="country" className="block text-sm font-semibold text-secondary mb-1.5">Country / Region</label>
+                                <input
+                                    {...register("country", { required: "Country is required" })}
+                                    type="text" id="country"
+                                    className="input-field"
+                                    placeholder="United States"
+                                />
+                                {errors.country && <p className="text-xs text-red-500 mt-1">{errors.country.message}</p>}
+                            </div>
+
+                            <div className="sm:col-span-2 mt-2">
+                                <label className="inline-flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        onChange={(e) => setIsChecked(e.target.checked)}
+                                        className="size-4 accent-[#F59E0B]"
+                                    />
+                                    <span className="text-sm text-gray-600">
+                                        I agree to the <a href="#" className="text-primary underline">Terms & Conditions</a> and <a href="#" className="text-primary underline">Shipping Policy</a>.
+                                    </span>
+                                </label>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={!isChecked || isLoading}
+                                className="sm:col-span-2 btn-navy w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <FiLock />
+                                {isLoading ? "Placing Order..." : "Place Order"}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                {/* Order summary */}
+                <div>
+                    <div className="bg-white rounded-2xl shadow-soft p-6 sticky top-28">
+                        <h3 className="font-heading text-xl font-bold text-secondary mb-5">Your Order</h3>
+                        <ul className="space-y-4 mb-6">
+                            {cartItems.map((item) => (
+                                <li key={item._id} className="flex items-center gap-3">
+                                    <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-gray-50 shrink-0">
+                                        <img src={getImgUrl(item.coverImage)} alt={item.title} className="h-full w-full object-cover" />
+                                        <span className="absolute -top-1 -right-1 grid place-items-center size-5 rounded-full bg-primary text-secondary text-xs font-bold">
+                                            {item.quantity || 1}
+                                        </span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium text-secondary truncate">{item.title}</p>
+                                        <p className="text-xs text-gray-500">${item.newPrice} each</p>
+                                    </div>
+                                    <span className="text-sm font-semibold text-secondary">
+                                        ${(item.newPrice * (item.quantity || 1)).toFixed(2)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="border-t border-gray-100 pt-4 space-y-2 text-sm text-gray-600">
+                            <div className="flex justify-between">
+                                <span>Subtotal</span>
+                                <span className="font-semibold text-secondary">${totalPrice}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Shipping</span>
+                                <span className="font-semibold text-secondary">Pay on delivery</span>
+                            </div>
+                            <div className="flex justify-between border-t border-gray-100 pt-3">
+                                <span className="font-semibold text-secondary">Total</span>
+                                <span className="font-bold text-secondary text-lg">${totalPrice}</span>
+                            </div>
                         </div>
 
-                        
-                            <div className="bg-white rounded shadow-lg p-4 px-4 md:p-8 mb-6">
-                                <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 gap-y-2 text-sm grid-cols-1 lg:grid-cols-3 my-8">
-                                    <div className="text-gray-600">
-                                        <p className="font-medium text-lg">Personal Details</p>
-                                        <p>Please fill out all the fields.</p>
-                                    </div>
-
-                                    <div className="lg:col-span-2">
-                                        <div className="grid gap-4 gap-y-2 text-sm grid-cols-1 md:grid-cols-5">
-                                            <div className="md:col-span-5">
-                                                <label htmlFor="full_name">Full Name</label>
-                                                <input
-                                                    {...register("name", { required: true })}
-                                                    type="text" name="name" id="name" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" />
-                                            </div>
-
-                                            <div className="md:col-span-5">
-                                                <label html="email">Email Address</label>
-                                                <input
-
-                                                    type="text" name="email" id="email" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
-                                                    disabled
-                                                    defaultValue={currentUser?.email}
-                                                    placeholder="email@domain.com" />
-                                            </div>
-                                            <div className="md:col-span-5">
-                                                <label html="phone">Phone Number</label>
-                                                <input
-                                                    {...register("phone", { required: true })}
-                                                    type="number" name="phone" id="phone" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="+123 456 7890" />
-                                            </div>
-
-                                            <div className="md:col-span-3">
-                                                <label htmlFor="address">Address / Street</label>
-                                                <input
-                                                    {...register("address", { required: true })}
-                                                    type="text" name="address" id="address" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="" />
-                                            </div>
-
-                                            <div className="md:col-span-2">
-                                                <label htmlFor="city">City</label>
-                                                <input
-                                                    {...register("city", { required: true })}
-                                                    type="text" name="city" id="city" className="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="" />
-                                            </div>
-
-                                            <div className="md:col-span-2">
-                                                <label htmlFor="country">Country / region</label>
-                                                <div className="h-10 bg-gray-50 flex border border-gray-200 rounded items-center mt-1">
-                                                    <input
-                                                        {...register("country", { required: true })}
-                                                        name="country" id="country" placeholder="Country" className="px-4 appearance-none outline-none text-gray-800 w-full bg-transparent" />
-                                                    <button tabIndex="-1" className="cursor-pointer outline-none focus:outline-none transition-all text-gray-300 hover:text-red-600">
-                                                        <svg className="w-4 h-4 mx-2 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                                        </svg>
-                                                    </button>
-                                                    <button tabIndex="-1" className="cursor-pointer outline-none focus:outline-none border-l border-gray-200 transition-all text-gray-300 hover:text-blue-600">
-                                                        <svg className="w-4 h-4 mx-2 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="md:col-span-2">
-                                                <label htmlFor="state">State / province</label>
-                                                <div className="h-10 bg-gray-50 flex border border-gray-200 rounded items-center mt-1">
-                                                    <input
-                                                        {...register("state", { required: true })}
-                                                        name="state" id="state" placeholder="State" className="px-4 appearance-none outline-none text-gray-800 w-full bg-transparent" />
-                                                    <button className="cursor-pointer outline-none focus:outline-none transition-all text-gray-300 hover:text-red-600">
-                                                        <svg className="w-4 h-4 mx-2 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                                        </svg>
-                                                    </button>
-                                                    <button tabIndex="-1" className="cursor-pointer outline-none focus:outline-none border-l border-gray-200 transition-all text-gray-300 hover:text-blue-600">
-                                                        <svg className="w-4 h-4 mx-2 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="md:col-span-1">
-                                                <label htmlFor="zipcode">Zipcode</label>
-                                                <input
-                                                    {...register("zipcode", { required: true })}
-                                                    type="text" name="zipcode" id="zipcode" className="transition-all flex items-center h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="" />
-                                            </div>
-
-                                            <div className="md:col-span-5 mt-3">
-                                                <div className="inline-flex items-center">
-                                                    <input
-                                                        onChange={(e) => setIsChecked(e.target.checked)}
-                                                        type="checkbox" name="billing_same" id="billing_same" className="form-checkbox" />
-                                                    <label htmlFor="billing_same" className="ml-2 ">I am aggree to the <Link className='underline underline-offset-2 text-blue-600'>Terms & Conditions</Link> and <Link className='underline underline-offset-2 text-blue-600'>Shoping Policy.</Link></label>
-                                                </div>
-                                            </div>
-
-
-
-                                            <div className="md:col-span-5 text-right">
-                                                <div className="inline-flex items-end">
-                                                    <button
-                                                        disabled={!isChecked}
-                                                        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Place an Order</button>
-                                                </div>
-                                            </div>
-
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        
-
-
+                        <p className="mt-4 text-xs text-gray-400 text-center">
+                            Payment method: Cash on Delivery
+                        </p>
                     </div>
-
-
                 </div>
             </div>
-        </section>
-    )
-}
+        </div>
+    );
+};
 
-export default CheckoutPage
+export default CheckoutPage;

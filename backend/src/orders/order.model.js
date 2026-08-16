@@ -1,11 +1,11 @@
-const mongoose =  require('mongoose');
+const mongoose = require('mongoose');
 
 const orderSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
     },
-    email:{
+    email: {
         type: String,
         required: true,
     },
@@ -19,10 +19,10 @@ const orderSchema = new mongoose.Schema({
         zipcode: String,
     },
     phone: {
-        type: Number,
+        type: String,
         required: true,
     },
-    productIds:[
+    productIds: [
         {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Book',
@@ -32,11 +32,16 @@ const orderSchema = new mongoose.Schema({
     totalPrice: {
         type: Number,
         required: true,
+    },
+    status: {
+        type: String,
+        enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
+        default: 'pending',
     }
 }, {
     timestamps: true,
 })
 
-const Order =  mongoose.model('Order', orderSchema);
+const Order = mongoose.model('Order', orderSchema);
 
 module.exports = Order;

@@ -1,204 +1,217 @@
-import axios from 'axios';
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom';
-import Loading from '../../components/Loading';
-import getBaseUrl from '../../utils/baseURL';
-import { MdIncompleteCircle } from 'react-icons/md'
-import RevenueChart from './RevenueChart';
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { Link } from "react-router-dom";
+import Loading from "../../components/Loading";
+import getBaseUrl from "../../utils/baseURL";
+import RevenueChart from "./RevenueChart";
+import { FiBookOpen, FiDollarSign, FiTrendingUp, FiShoppingBag, FiUsers, FiArrowRight } from "react-icons/fi";
 
 const Dashboard = () => {
     const [loading, setLoading] = useState(true);
-    const [data, setData] = useState({});
-    // console.log(data)
-    const navigate = useNavigate()
+    const [data, setData] = useState({
+        totalBooks: 0,
+        totalSales: 0,
+        trendingBooks: 0,
+        totalOrders: 0,
+        totalCustomers: 0,
+        monthlySales: [],
+        orderStatusBreakdown: [],
+        recentOrders: [],
+        recentCustomers: [],
+    });
+
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response =  await axios.get(`${getBaseUrl()}/api/admin`, {
+                const response = await axios.get(`${getBaseUrl()}/api/admin`, {
                     headers: {
                         'Authorization': `Bearer ${localStorage.getItem('token')}`,
                         'Content-Type': 'application/json',
                     },
-                })
-
+                });
                 setData(response.data);
                 setLoading(false);
             } catch (error) {
                 console.error('Error:', error);
+                setLoading(false);
             }
-        }
-
+        };
         fetchData();
     }, []);
 
-    // console.log(data)
+    if (loading) return <Loading />;
 
-    if(loading) return <Loading/>
+    const stats = [
+        { label: "Total Books", value: data?.totalBooks ?? 0, icon: FiBookOpen, color: "bg-primary/10 text-primary" },
+        { label: "Total Sales", value: `$${data?.totalSales ?? 0}`, icon: FiDollarSign, color: "bg-green-100 text-green-600" },
+        { label: "Total Orders", value: data?.totalOrders ?? 0, icon: FiShoppingBag, color: "bg-blue-100 text-blue-600" },
+        { label: "Total Customers", value: data?.totalCustomers ?? 0, icon: FiUsers, color: "bg-purple-100 text-purple-600" },
+    ];
 
-  return (
-    <>
-     <section className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-purple-600 bg-purple-100 rounded-full mr-6">
-                <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-6 w-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                  </svg>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold">{data?.totalBooks}</span>
-                  <span className="block text-gray-500">Products</span>
-                </div>
-              </div>
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-green-600 bg-green-100 rounded-full mr-6">
-                  <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-6 w-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold">${data?.totalSales}</span>
-                  <span className="block text-gray-500">Total Sales</span>
-                </div>
-              </div>
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-red-600 bg-red-100 rounded-full mr-6">
-                  <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-6 w-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
-                  </svg>
-                </div>
-                <div>
-                  <span className="inline-block text-2xl font-bold">{data?.trendingBooks}</span>
-                  <span className="inline-block text-xl text-gray-500 font-semibold">(13%)</span>
-                  <span className="block text-gray-500">Trending Books in This Month</span>
-                </div>
-              </div>
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-blue-600 bg-blue-100 rounded-full mr-6">
-                <MdIncompleteCircle className='size-6'/>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold">{data?.totalOrders}</span>
-                  <span className="block text-gray-500">Total Orders</span>
-                </div>
-              </div>
-            </section>
-            <section className="grid md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-3 xl:grid-flow-col gap-6">
-              <div className="flex flex-col md:col-span-2 md:row-span-2 bg-white shadow rounded-lg">
-                <div className="px-6 py-5 font-semibold border-b border-gray-100">The number of orders per month</div>
-                <div className="p-4 flex-grow">
-                  <div className="flex items-center justify-center h-full px-4 py-16 text-gray-400 text-3xl font-semibold bg-gray-100 border-2 border-gray-200 border-dashed rounded-md">
-                  <RevenueChart />
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-yellow-600 bg-yellow-100 rounded-full mr-6">
-                  <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-6 w-6">
-                    <path fill="#fff" d="M12 14l9-5-9-5-9 5 9 5z" />
-                    <path fill="#fff" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
-                  </svg>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold">02</span>
-                  <span className="block text-gray-500">Orders left</span>
-                </div>
-              </div>
-              <div className="flex items-center p-8 bg-white shadow rounded-lg">
-                <div className="inline-flex flex-shrink-0 items-center justify-center h-16 w-16 text-teal-600 bg-teal-100 rounded-full mr-6">
-                  <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-6 w-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold">139</span>
-                  <span className="block text-gray-500">Website visits (last day)</span>
-                </div>
-              </div>
-              <div className="row-span-3 bg-white shadow rounded-lg">
-                <div className="flex items-center justify-between px-6 py-5 font-semibold border-b border-gray-100">
-                  <span>Users by average order</span>
-                  <button type="button" className="inline-flex justify-center rounded-md px-1 -mr-1 bg-white text-sm leading-5 font-medium text-gray-500 hover:text-gray-600" id="options-menu" aria-haspopup="true" aria-expanded="true">
-                    Descending
-                    <svg className="-mr-1 ml-1 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </button>
-    
-                </div>
-                <div className="overflow-y-auto" style={{maxHeight: '24rem'}}>
-                  <ul className="p-6 space-y-6">
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/82.jpg" alt="Annette Watson profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Annette Watson</span>
-                      <span className="ml-auto font-semibold">9.3</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/81.jpg" alt="Calvin Steward profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Calvin Steward</span>
-                      <span className="ml-auto font-semibold">8.9</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/80.jpg" alt="Ralph Richards profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Ralph Richards</span>
-                      <span className="ml-auto font-semibold">8.7</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/79.jpg" alt="Bernard Murphy profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Bernard Murphy</span>
-                      <span className="ml-auto font-semibold">8.2</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/78.jpg" alt="Arlene Robertson profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Arlene Robertson</span>
-                      <span className="ml-auto font-semibold">8.2</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/women/77.jpg" alt="Jane Lane profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Jane Lane</span>
-                      <span className="ml-auto font-semibold">8.1</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/76.jpg" alt="Pat Mckinney profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Pat Mckinney</span>
-                      <span className="ml-auto font-semibold">7.9</span>
-                    </li>
-                    <li className="flex items-center">
-                      <div className="h-10 w-10 mr-3 bg-gray-100 rounded-full overflow-hidden">
-                        <img src="https://randomuser.me/api/portraits/men/75.jpg" alt="Norman Walters profile picture"/>
-                      </div>
-                      <span className="text-gray-600">Norman Walters</span>
-                      <span className="ml-auto font-semibold">7.7</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-              <div className="flex flex-col row-span-3 bg-white shadow rounded-lg">
-                <div className="px-6 py-5 font-semibold border-b border-gray-100">Students by type of studying</div>
-                <div className="p-4 flex-grow">
-                  <div className="flex items-center justify-center h-full px-4 py-24 text-gray-400 text-3xl font-semibold bg-gray-100 border-2 border-gray-200 border-dashed rounded-md">Chart</div>
-                </div>
-              </div>
-            </section>
-            <section className="text-right font-semibold text-gray-500">
-              <a href="#" className="text-purple-600 hover:underline">Recreated on Codepen</a> with <a href="https://tailwindcss.com/" className="text-teal-400 hover:underline">Tailwind CSS</a> by Azri Kahar, <a href="https://dribbble.com/shots/10711741-Free-UI-Kit-for-Figma-Online-Courses-Dashboard" className="text-purple-600 hover:underline">original design</a> made by Chili Labs
-            </section>
-    </>
-  )
-}
+    const statusColors = {
+        pending: "bg-amber-100 text-amber-700",
+        processing: "bg-blue-100 text-blue-700",
+        shipped: "bg-purple-100 text-purple-700",
+        delivered: "bg-green-100 text-green-700",
+        cancelled: "bg-red-100 text-red-700",
+    };
 
-export default Dashboard
+    return (
+        <div className="space-y-6">
+            {/* Greeting */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 className="font-heading text-2xl font-bold text-secondary">Welcome back, Admin 👋</h2>
+                    <p className="text-sm text-gray-500">Here's what's happening with your store today.</p>
+                </div>
+                <div className="flex gap-3">
+                    <Link to="/dashboard/manage-books" className="btn-outline !py-2 !px-4 text-sm">
+                        Manage Books
+                    </Link>
+                    <Link to="/dashboard/add-new-book" className="btn-primary !py-2 !px-4 text-sm">
+                        + Add New Book
+                    </Link>
+                </div>
+            </div>
+
+            {/* Stats cards */}
+            <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                {stats.map((stat) => (
+                    <div key={stat.label} className="bg-white rounded-2xl shadow-soft p-6 flex items-center gap-4">
+                        <span className={`grid place-items-center size-14 rounded-xl shrink-0 ${stat.color}`}>
+                            <stat.icon className="size-7" />
+                        </span>
+                        <div>
+                            <p className="text-2xl font-bold text-secondary">{stat.value}</p>
+                            <p className="text-sm text-gray-500">{stat.label}</p>
+                        </div>
+                    </div>
+                ))}
+            </section>
+
+            {/* Chart + recent orders */}
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* Revenue chart */}
+                <div className="xl:col-span-2 bg-white rounded-2xl shadow-soft p-6">
+                    <div className="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 className="font-heading text-lg font-bold text-secondary">Monthly Revenue</h3>
+                            <p className="text-sm text-gray-500">Sales overview across the year</p>
+                        </div>
+                        <span className="badge bg-green-100 text-green-700">
+                            <FiTrendingUp className="size-4" /> Growing
+                        </span>
+                    </div>
+                    <RevenueChart monthlySales={data?.monthlySales || []} />
+                </div>
+
+                {/* Recent orders */}
+                <div className="bg-white rounded-2xl shadow-soft p-6">
+                    <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-heading text-lg font-bold text-secondary">Recent Orders</h3>
+                        <Link to="/dashboard/orders" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                            View All <FiArrowRight />
+                        </Link>
+                    </div>
+                    <ul className="space-y-4">
+                        {(data?.recentOrders || []).slice(0, 5).map((order) => (
+                            <li key={order._id} className="flex items-center gap-3">
+                                <span className="grid place-items-center size-10 rounded-full bg-gray-100 text-gray-500 font-bold text-xs">
+                                    {order.name?.charAt(0)?.toUpperCase()}
+                                </span>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-secondary truncate">{order.name}</p>
+                                    <p className="text-xs text-gray-500">#{order._id.slice(-8).toUpperCase()}</p>
+                                </div>
+                                <div className="text-right shrink-0">
+                                    <p className="text-sm font-bold text-secondary">${order.totalPrice}</p>
+                                    <span className={`badge !text-[10px] ${statusColors[order.status] || statusColors.pending}`}>
+                                        {order.status}
+                                    </span>
+                                </div>
+                            </li>
+                        ))}
+                        {(data?.recentOrders || []).length === 0 && (
+                            <li className="text-center py-10 text-gray-400 text-sm">No orders yet</li>
+                        )}
+                    </ul>
+                </div>
+            </section>
+
+            {/* Recent customers + trending */}
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* Recent customers */}
+                <div className="bg-white rounded-2xl shadow-soft p-6">
+                    <div className="flex items-center justify-between mb-6">
+                        <h3 className="font-heading text-lg font-bold text-secondary">New Customers</h3>
+                        <Link to="/dashboard/customers" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                            View All <FiArrowRight />
+                        </Link>
+                    </div>
+                    <ul className="space-y-4">
+                        {(data?.recentCustomers || []).slice(0, 5).map((customer) => (
+                            <li key={customer._id} className="flex items-center gap-3">
+                                {customer.photo ? (
+                                    <img src={customer.photo} alt="" className="size-10 rounded-full object-cover" />
+                                ) : (
+                                    <span className="grid place-items-center size-10 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                                        {customer.name?.charAt(0)?.toUpperCase() || "U"}
+                                    </span>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-secondary truncate">{customer.name || "Unknown"}</p>
+                                    <p className="text-xs text-gray-500 truncate">{customer.email}</p>
+                                </div>
+                            </li>
+                        ))}
+                        {(data?.recentCustomers || []).length === 0 && (
+                            <li className="text-center py-10 text-gray-400 text-sm">No customers yet</li>
+                        )}
+                    </ul>
+                </div>
+
+                {/* Order status breakdown */}
+                <div className="xl:col-span-2 bg-white rounded-2xl shadow-soft p-6">
+                    <h3 className="font-heading text-lg font-bold text-secondary mb-6">Order Status Overview</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {["pending", "processing", "shipped", "delivered", "cancelled"].map((status) => {
+                            const count = (data?.orderStatusBreakdown || []).find((s) => s._id === status)?.count || 0;
+                            const total = data?.totalOrders || 1;
+                            const pct = Math.round((count / total) * 100);
+                            return (
+                                <div key={status} className="rounded-xl border border-gray-100 p-4">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <span className={`badge ${statusColors[status]}`}>{status}</span>
+                                        <span className="font-bold text-secondary">{count}</span>
+                                    </div>
+                                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                                        <div
+                                            className="h-full rounded-full bg-primary"
+                                            style={{ width: `${pct}%` }}
+                                        />
+                                    </div>
+                                    <p className="text-xs text-gray-400 mt-2">{pct}% of orders</p>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Trending books */}
+                    <div className="mt-8 border-t border-gray-100 pt-6">
+                        <div className="flex items-center gap-2 mb-4">
+                            <FiTrendingUp className="text-primary" />
+                            <h4 className="font-semibold text-secondary">Trending Books in Store</h4>
+                            <span className="badge bg-primary/10 text-primary">{data?.trendingBooks ?? 0} trending</span>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                            Highlight books with the <span className="font-semibold text-secondary">Trending</span> badge
+                            to feature them on the homepage and drive more sales.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
+};
+
+export default Dashboard;
